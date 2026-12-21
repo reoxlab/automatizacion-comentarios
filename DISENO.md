@@ -145,3 +145,44 @@ propia cuenta, no con el público.
    propio antes de anunciarlo en un vídeo.
 
 Nada de esto se activó el 2026-12-15: ni despliegue, ni mensajes reales.
+
+## Despliegue ejecutado 2026-12-15
+
+Aprobado por Francisco («Sí, despliega en SAL-9000 y creo la app de Meta»).
+Contenedor `automatizacion-comentarios` en SAL-9000 (`/srv/automatizacion-comentarios`,
+imagen `automatizacion-comentarios:0.1.0` compilada nativa ARM64, puerto 8095,
+red sky-net, restart unless-stopped, ~1 MiB de RAM). `.env` modo 600 con
+palabra clave RECURSO, tokens de Meta vacíos y token de verificación del
+webhook generado en el servidor (vive solo en ese `.env`). El secreto de app
+es un marcador generado: se sustituye por el real al crear la app de Meta.
+Verificado en local: `/salud` 200, handshake con token bueno devuelve el
+challenge, token malo 403, POST sin firma 403. Tarjeta en el dashboard Rust
+(imagen 1.2.0) y monitor en Vigil. Pendiente: ruta del túnel
+`comentarios.reoxlab.com` → :8095 en el panel de Cloudflare (el token de la
+API sigue sin poder escribir DNS ni túnel: 403 verificado el 2026-12-15) y
+repo Gitea `fpena/automatizacion-comentarios` por navegador.
+
+## Actualización 2026-12-21 — mapa palabra -> repo
+
+Francisco aprobó conectar Meta («pues dale, conecta meta») y que cada
+vídeo motive a comentar su palabra para obtener el código en repos
+públicos de GitHub (simulación + render; al aprobar el vídeo, `dev` se
+promueve a `main`). El servicio ahora acepta `PALABRAS_CLAVE` con
+formato `GIRO=url,NEWTON=url,...`: la primera palabra del mapa que
+aparezca en el comentario dispara el DM con su enlace; sin mapa se usa
+el par clásico `PALABRA_CLAVE`/`RECURSO_URL`.
+
+Estado verificado ese día: contenedor vivo en SAL-9000 (:8095, salud
+200, 0 leads), tokens de Página e Instagram vacíos, secreto de app
+marcador y `comentarios.reoxlab.com` sin resolver (falta la ruta del
+túnel en el panel de Cloudflare; la API sigue 403 para DNS/túnel).
+Falta, por navegador con la sesión de Francisco: ruta del túnel
+`comentarios.reoxlab.com` -> `http://192.168.1.113:8095`, app de Meta
+(Business, portfolio Reox Lab) con Webhooks/Messenger/Instagram,
+webhook `https://comentarios.reoxlab.com/webhook` (campos `feed` y
+`comments`), permisos `pages_messaging`, `pages_read_engagement`,
+`pages_manage_metadata`, `instagram_manage_comments`,
+`instagram_manage_messages`, y guardar secreto real + tokens de larga
+duración solo en el `.env` 600 de SAL-9000, nunca por chat. Sin
+revisión de app aprobada, Meta solo entrega eventos de cuentas con
+rol en la app (prueba con cuenta propia).
