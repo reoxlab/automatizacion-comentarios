@@ -46,7 +46,10 @@ mod pruebas {
     #[test]
     fn dispara_con_variantes() {
         assert!(contiene_palabra_clave("RECURSO", "RECURSO"));
-        assert!(contiene_palabra_clave("¡quiero el recurso, por favor!", "RECURSO"));
+        assert!(contiene_palabra_clave(
+            "¡quiero el recurso, por favor!",
+            "RECURSO"
+        ));
         assert!(contiene_palabra_clave("Guía", "GUIA"));
         assert!(contiene_palabra_clave("guia", "GUÍA"));
     }
