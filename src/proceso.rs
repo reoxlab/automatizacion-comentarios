@@ -3,7 +3,7 @@
 //! registrar el lead.
 
 use crate::config::Config;
-use crate::dm::{construir_peticion, EnviadorDm};
+use crate::dm::{construir_peticion_con_texto, EnviadorDm};
 use crate::eventos::extraer_comentarios;
 use crate::leads::{EstadoLead, Leads};
 use crate::palabra::contiene_palabra_clave;
@@ -39,28 +39,29 @@ pub fn procesar_webhook(
     let mut resumen = Resumen::default();
     for comentario in extraer_comentarios(cuerpo) {
         resumen.comentarios += 1;
-        if !contiene_palabra_clave(&comentario.texto, &cfg.palabra_clave) {
+        // Primera palabra del mapa que aparezca en el comentario: cada
+        // vídeo anuncia la suya (GIRO, NEWTON...) y manda su repo.
+        let Some((palabra, url)) = cfg
+            .pares_clave()
+            .into_iter()
+            .find(|(clave, _)| contiene_palabra_clave(&comentario.texto, clave))
+        else {
             continue;
-        }
+        };
         resumen.con_palabra_clave += 1;
         if leads.ya_procesado(&comentario) {
             resumen.duplicados += 1;
             continue;
         }
-        let peticion = construir_peticion(cfg, &comentario);
+        let peticion = construir_peticion_con_texto(cfg, &comentario, &cfg.texto_dm_para(&url));
         match enviador.enviar(&peticion) {
             Ok(()) => {
                 resumen.enviados += 1;
-                let _ = leads.registrar(&comentario, &cfg.palabra_clave, EstadoLead::Enviado, None);
+                let _ = leads.registrar(&comentario, &palabra, EstadoLead::Enviado, None);
             }
             Err(detalle) => {
                 resumen.errores += 1;
-                let _ = leads.registrar(
-                    &comentario,
-                    &cfg.palabra_clave,
-                    EstadoLead::Error,
-                    Some(&detalle),
-                );
+                let _ = leads.registrar(&comentario, &palabra, EstadoLead::Error, Some(&detalle));
             }
         }
     }
@@ -87,6 +88,16 @@ mod pruebas {
             ig_user_id: "17841465558630602".into(),
             palabra_clave: "RECURSO".into(),
             recurso_url: "https://reoxlab.com/guia".into(),
+            recursos: vec![
+                (
+                    "GIRO".into(),
+                    "https://github.com/reoxlab/dinamica-rotacional".into(),
+                ),
+                (
+                    "NEWTON".into(),
+                    "https://github.com/reoxlab/leyes-newton".into(),
+                ),
+            ],
             mensaje_dm: "Aquí tienes: {recurso}".into(),
             db_path: ":memory:".into(),
             graph_version: "v21.0".into(),
@@ -138,14 +149,18 @@ mod pruebas {
         let mock = ContadorMock {
             envios: RefCell::new(0),
         };
-        let r1 = procesar_webhook(&cfg, &leads, &mock, &webhook_ig("1", "¡RECURSO!"));
+        let r1 = procesar_webhook(&cfg, &leads, &mock, &webhook_ig("1", "¡GIRO!"));
         assert_eq!(r1.enviados, 1);
-        let r2 = procesar_webhook(&cfg, &leads, &mock, &webhook_ig("1", "¡RECURSO!"));
+        let r2 = procesar_webhook(&cfg, &leads, &mock, &webhook_ig("1", "¡GIRO!"));
         assert_eq!(r2.duplicados, 1);
         assert_eq!(r2.enviados, 0);
         let r3 = procesar_webhook(&cfg, &leads, &mock, &webhook_ig("2", "qué bonito"));
         assert_eq!(r3.con_palabra_clave, 0);
         assert_eq!(*mock.envios.borrow(), 1);
         assert_eq!(leads.total(), 1);
+        // Otra palabra del mapa también dispara, con su propio enlace.
+        let r4 = procesar_webhook(&cfg, &leads, &mock, &webhook_ig("3", "newton"));
+        assert_eq!(r4.enviados, 1);
+        assert_eq!(*mock.envios.borrow(), 2);
     }
 }
