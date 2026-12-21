@@ -161,7 +161,12 @@ mod pruebas {
             .registrar(&comentario("1"), "RECURSO", EstadoLead::Enviado, None)
             .unwrap();
         leads
-            .registrar(&comentario("2"), "RECURSO", EstadoLead::Error, Some("falló"))
+            .registrar(
+                &comentario("2"),
+                "RECURSO",
+                EstadoLead::Error,
+                Some("falló"),
+            )
             .unwrap();
         assert_eq!(leads.total(), 2);
     }
