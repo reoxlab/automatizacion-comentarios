@@ -26,13 +26,26 @@ pub struct PeticionDm {
 /// mensajes de la cuenta con el comentario como destinatario. Devuelve
 /// la petición lista; no manda nada.
 pub fn construir_peticion(cfg: &Config, comentario: &Comentario) -> PeticionDm {
+    construir_peticion_con_texto(cfg, comentario, &cfg.texto_dm())
+}
+
+/// Construye la petición de DM con un texto ya resuelto.
+///
+/// Parámetros: configuración, comentario y `texto` final del DM (con el
+/// enlace de la palabra clave que disparó). Devuelve la petición lista
+/// para la plataforma del comentario; no manda nada.
+pub fn construir_peticion_con_texto(
+    cfg: &Config,
+    comentario: &Comentario,
+    texto: &str,
+) -> PeticionDm {
     match comentario.plataforma {
         Plataforma::Facebook => PeticionDm {
             url: format!(
                 "https://graph.facebook.com/{}/{}/private_replies",
                 cfg.graph_version, comentario.comentario_id
             ),
-            cuerpo: json!({ "message": cfg.texto_dm() }),
+            cuerpo: json!({ "message": texto }),
             token: cfg.page_token.clone(),
         },
         Plataforma::Instagram => PeticionDm {
@@ -42,7 +55,7 @@ pub fn construir_peticion(cfg: &Config, comentario: &Comentario) -> PeticionDm {
             ),
             cuerpo: json!({
                 "recipient": { "comment_id": comentario.comentario_id },
-                "message": { "text": cfg.texto_dm() }
+                "message": { "text": texto }
             }),
             token: cfg.ig_token.clone(),
         },
@@ -105,6 +118,7 @@ mod pruebas {
             ig_user_id: "17841465558630602".into(),
             palabra_clave: "RECURSO".into(),
             recurso_url: "https://reoxlab.com/guia".into(),
+            recursos: vec![],
             mensaje_dm: "Aquí tienes: {recurso}".into(),
             db_path: ":memory:".into(),
             graph_version: "v21.0".into(),
@@ -168,7 +182,10 @@ mod pruebas {
             peticion.url,
             "https://graph.facebook.com/v21.0/123_456/private_replies"
         );
-        assert_eq!(peticion.cuerpo["message"], "Aquí tienes: https://reoxlab.com/guia");
+        assert_eq!(
+            peticion.cuerpo["message"],
+            "Aquí tienes: https://reoxlab.com/guia"
+        );
         assert_eq!(peticion.token, "token-pagina-falso");
     }
 
