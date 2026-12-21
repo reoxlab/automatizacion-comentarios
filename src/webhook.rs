@@ -116,9 +116,17 @@ mod pruebas {
         let cuerpo = br#"{"object":"instagram"}"#;
         let firma = firmar(cuerpo, "secreto-de-prueba");
         assert!(firma_valida(Some(&firma), cuerpo, "secreto-de-prueba"));
-        assert!(!firma_valida(Some(&firma), b"otro cuerpo", "secreto-de-prueba"));
+        assert!(!firma_valida(
+            Some(&firma),
+            b"otro cuerpo",
+            "secreto-de-prueba"
+        ));
         assert!(!firma_valida(Some(&firma), cuerpo, "otro-secreto"));
         assert!(!firma_valida(None, cuerpo, "secreto-de-prueba"));
-        assert!(!firma_valida(Some("sin-prefijo"), cuerpo, "secreto-de-prueba"));
+        assert!(!firma_valida(
+            Some("sin-prefijo"),
+            cuerpo,
+            "secreto-de-prueba"
+        ));
     }
 }
