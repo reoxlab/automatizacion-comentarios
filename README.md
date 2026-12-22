@@ -13,7 +13,7 @@ Diseño completo, permisos de Meta y pasos de despliegue en
 
 ```bash
 cargo test            # pruebas: webhook, firma, palabra clave, DM, leads
-cargo build --release # binario chico para SAL-9000
+cargo build --release # binario chico para el servidor
 ```
 
 Configuración por variables de entorno; ejemplo sin secretos en
@@ -23,4 +23,4 @@ Configuración por variables de entorno; ejemplo sin secretos en
 
 Construido y probado el 2026-12-15. **No desplegado ni activado**: falta
 la app de Meta con sus permisos aprobados, la palabra clave y el recurso
-iniciales, y el despliegue en SAL-9000 con su ruta del túnel.
+iniciales, y el despliegue en el servidor con su ruta del túnel.
